@@ -1,12 +1,4 @@
 // Ember Vale — Dusk Courier: entry point and main loop.
-//
-// Wiring only. Simulation lives in flight.js, drawing in render.js/hud.js,
-// controls in input.js, synthesized sound in audio.js. This module owns the
-// canvas, the clock, screenshot ("shot") mode, and the event drain.
-//
-// Shot mode (?shot=cover|cockpit|cargo|landing) renders one fixed frame
-// forever: the simulation never advances, so screenshots are byte-stable.
-// Normal mode runs the game with a clamped timestep.
 
 import { createGameState, startGame, updateGame } from './flight.js';
 import { createInput } from './input.js';
@@ -36,8 +28,6 @@ const app = {
 };
 
 // Read ?shot= from the query string. Unknown values are ignored (normal
-// play); a seed parameter, if present, is accepted and ignored — the course
-// is hand-laid, so every pilot flies the same valley.
 export function shotFromQuery(search) {
   const params = new URLSearchParams(search || '');
   const shot = params.get('shot');
@@ -45,8 +35,6 @@ export function shotFromQuery(search) {
 }
 
 // Size the backing store for the display, capping density at 2 so a 4K
-// screen does not quadruple the fill cost of a 2D canvas game. All drawing
-// code works in CSS pixels; drawFrame installs the scale transform.
 export function resizeCanvas() {
   const { canvas } = app;
   if (!canvas) return;
@@ -60,8 +48,6 @@ export function resizeCanvas() {
 }
 
 // Drain one-shot event names the simulation queued this tick into audio.
-// 'mute' is special: flight.js owns state.muted, so we sync the audio graph
-// to it instead of toggling twice. Everything else is a sound cue.
 export function handleEvents(state) {
   if (!state || !Array.isArray(state.events) || state.events.length === 0) return;
   const events = state.events.splice(0, state.events.length);
@@ -75,8 +61,6 @@ export function handleEvents(state) {
 }
 
 // After a crash or a finished run, Enter/R (the restart/start actions)
-// rebuilds a fresh state in place. Checked before updateGame so the action
-// is seen even if the simulation clears the set during its tick.
 function maybeRestart() {
   const { state, input } = app;
   if (!state || !input) return false;
@@ -92,7 +76,6 @@ function maybeRestart() {
 }
 
 // Keep the polite live region roughly current for screen readers without
-// chattering every frame. Only writes when the summary actually changed.
 function updateStatusLine(now) {
   if (now - app.lastStatusAt < STATUS_INTERVAL_MS) return;
   app.lastStatusAt = now;
@@ -113,8 +96,6 @@ function updateStatusLine(now) {
 }
 
 // One frame of drawing, shared by shot mode and normal play. The scene is
-// always drawn (title and debrief sit over the living valley), then the HUD,
-// then whichever overlay the current mode calls for.
 export function drawFrame() {
   const { ctx, state, width, height } = app;
   if (!ctx || !state || width === 0) return;
@@ -133,9 +114,6 @@ export function drawFrame() {
 }
 
 // The rAF loop. In shot mode it redraws the identical frame (state.t never
-// moves) so a screenshot taken at any moment is the same picture. In normal
-// mode it steps the simulation with a clamped dt, drains events to audio,
-// keeps the engine/wind mix following the plane, and draws.
 export function frameLoop(now) {
   requestAnimationFrame(frameLoop);
   if (!app.lastTime) app.lastTime = now;
@@ -156,15 +134,12 @@ export function frameLoop(now) {
 }
 
 // Browsers only allow audio after a user gesture, so the graph is built (or
-// resumed) on the first key press or pointer contact — which is also the
-// first input a pilot makes, so the engine is there from the first second.
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ']);
 
 function armAudioOnGesture() {
   const start = () => {
     if (app.audio) app.audio.ensureStarted();
     // A click anywhere should land keyboard focus back on the canvas, so
-    // the next arrow key steers the plane instead of scrolling the page.
     if (app.canvas && document.activeElement !== app.canvas) {
       app.canvas.focus({ preventScroll: true });
     }
@@ -178,7 +153,6 @@ function armAudioOnGesture() {
 }
 
 // A hidden tab should not accumulate a giant first dt on return; the clamp
-// already bounds it, but resetting the clock keeps the resume seamless.
 function armVisibilityReset() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) app.lastTime = 0;
