@@ -1,6 +1,4 @@
 // EMBER VALE — Dusk Courier: flight model, scoring and game state.
-// Arcade handling with honest consequences: stalls bite, fuel runs
-// out, hard arrivals bend the aeroplane, gentle ones do not.
 
 import {
   COURSE,
@@ -11,9 +9,7 @@ import {
   hash01,
 } from './world.js';
 
-// ---------------------------------------------------------------------
 // Tuning constants
-// ---------------------------------------------------------------------
 
 const MAX_ROLL_DEG = 55; // full-stick bank angle
 const MAX_PITCH_DEG = 22; // full-stick climb / descent angle
@@ -57,9 +53,7 @@ function headingVector(headingDeg) {
   return { x: Math.sin(rad), z: Math.cos(rad) };
 }
 
-// ---------------------------------------------------------------------
 // Heading helpers for the HUD compass
-// ---------------------------------------------------------------------
 
 export function formatHeading(deg) {
   const rounded = Math.round(wrapHeading(deg)) % 360;
@@ -76,9 +70,7 @@ export function compassPoint(deg) {
   return COMPASS_POINTS[index];
 }
 
-// ---------------------------------------------------------------------
 // State creation, including posed screenshot scenes
-// ---------------------------------------------------------------------
 
 function basePlane() {
   return {
@@ -149,7 +141,6 @@ function poseBefore(state, targetX, targetY, targetZ, distance, bankDeg) {
 }
 
 // createGameState(shot): fresh run, or a deterministic posed scene for
-// screenshots. Shot names: 'cover' | 'cockpit' | 'cargo' | 'landing'.
 export function createGameState(shot) {
   const state = baseState();
   state.shot = shot || null;
@@ -157,7 +148,8 @@ export function createGameState(shot) {
   if (shot === 'cover') {
     // The hero moment: banked gently, third ring dead ahead, score live.
     const ring = COURSE.rings[2];
-    poseBefore(state, ring.x, ring.y + 6, ring.z, 560, -16);
+    poseBefore(state, ring.x, ring.y + 6, ring.z, 470, -29);
+    state.plane.speed = 63; state.plane.throttle = 0.82;
     state.mode = 'flying';
     state.t = 96;
     state.ringIndex = 2;
@@ -183,7 +175,8 @@ export function createGameState(shot) {
   } else if (shot === 'cargo') {
     // Low over the quay, crate already falling toward the marker.
     const drop = COURSE.drops[0];
-    poseBefore(state, drop.x, 118, drop.z, 320, -7);
+    poseBefore(state, drop.x, 112, drop.z, 300, -17);
+    state.plane.speed = 58; state.plane.throttle = 0.74;
     state.mode = 'flying';
     state.t = 388;
     state.ringIndex = 10;
@@ -206,14 +199,12 @@ export function createGameState(shot) {
     state.camera = 'chase';
   } else if (shot === 'landing') {
     // Final approach: strip dead ahead on heading 000, speed bleeding off.
-    // Posed exactly on the extended centreline so the strip fills the
-    // frame and a gentle descent touches down on it.
     const runway = COURSE.runway;
     state.plane.x = runway.x;
-    state.plane.z = runway.z - 540;
-    state.plane.y = 74;
+    state.plane.z = runway.z - 450;
+    state.plane.y = 64;
     state.plane.heading = 0;
-    state.plane.roll = 3;
+    state.plane.roll = 6;
     state.prevZ = state.plane.z;
     state.mode = 'flying';
     state.t = 512;
@@ -258,9 +249,7 @@ function restartRun(state) {
   startGame(state);
 }
 
-// ---------------------------------------------------------------------
 // Messages and banners
-// ---------------------------------------------------------------------
 
 function showMessage(state, text, seconds) {
   state.message = text;
@@ -280,13 +269,9 @@ function tickTimers(state, dt) {
   state.boundsWarnT = Math.max(0, state.boundsWarnT - dt);
 }
 
-// ---------------------------------------------------------------------
 // Wind, gusts and thermals
-// ---------------------------------------------------------------------
 
 // updateWind(state, dt): a slow crosswind plus layered sine gusts.
-// state.wind is the steady component, state.gust the momentary push,
-// both in m/s of lateral drift (positive blows toward +x).
 function updateWind(state, dt) {
   const t = state.t;
   state.wind = Math.sin(t * 0.011 + 1.3) * 2.4;
@@ -297,7 +282,6 @@ function updateWind(state, dt) {
 }
 
 // thermalLift(state): rising air over sun-warmed towns and the lake,
-// so a careful pilot can trade altitude for speed and back again.
 function thermalLift(state) {
   const plane = state.plane;
   let lift = 0;
@@ -314,9 +298,7 @@ function thermalLift(state) {
   return lift;
 }
 
-// ---------------------------------------------------------------------
 // Core flight step
-// ---------------------------------------------------------------------
 
 // stepPlane(state, input, dt): attitude, speed, position, fuel, stall.
 function stepPlane(state, input, dt) {
@@ -415,12 +397,9 @@ function autopilotInput(state) {
   };
 }
 
-// ---------------------------------------------------------------------
 // Rings, cargo, landing, collisions
-// ---------------------------------------------------------------------
 
 // checkRings(state): score the next ring when the plane crosses its
-// plane. A hit needs the crossing point inside the ring radius.
 function checkRings(state) {
   if (state.ringIndex >= COURSE.rings.length) return;
   const ring = COURSE.rings[state.ringIndex];
@@ -475,7 +454,6 @@ function releaseCargo(state) {
 }
 
 // checkCargo(state, dt): crate ballistics with drag, then the verdict
-// against the active drop marker when it reaches the ground.
 function checkCargo(state, dt) {
   const crate = state.cargoFalling;
   if (!crate) return;
@@ -546,7 +524,6 @@ function finishRun(state, landedWell, reason) {
 }
 
 // checkLanding(state, dt): runway arrival, rollout, and the alternative.
-// Gentle + aligned + slow enough = landing. Anything else costs hull.
 function checkLanding(state, dt) {
   const plane = state.plane;
   const ground = terrainHeight(plane.x, plane.z);
@@ -620,7 +597,6 @@ function crashPlane(state, reason) {
 }
 
 // checkGroundContact(state, dt): mountain walls and steep arrivals
-// outside the landing logic above.
 function checkGroundContact(state, dt) {
   const plane = state.plane;
   if (plane.grounded) return;
@@ -648,7 +624,6 @@ function checkBounds(state) {
 }
 
 // checkLowPass(state): small reward for skimming rooftops and water,
-// throttled so it cannot be farmed in a single pass.
 function checkLowPass(state) {
   const plane = state.plane;
   if (state.lowPassT > 0 || plane.grounded) return;
@@ -660,9 +635,7 @@ function checkLowPass(state) {
   }
 }
 
-// ---------------------------------------------------------------------
 // Actions and the main update
-// ---------------------------------------------------------------------
 
 function handleActions(state, input) {
   for (const action of input.actions) {
@@ -695,8 +668,6 @@ function handleActions(state, input) {
 }
 
 // updateGame(state, input, dt): advance the whole simulation one step.
-// input.actions is a Set of one-shot action strings; it is read and
-// cleared here. Held controls arrive as axes and booleans on input.
 export function updateGame(state, input, dt) {
   const step = clamp(dt, 0, 0.05);
   if (step <= 0) return;
