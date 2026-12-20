@@ -1,6 +1,4 @@
 // EMBER VALE — Dusk Courier: keyboard, mouse and touch input.
-// Arcade convention: ArrowUp / W climbs, ArrowDown / S descends,
-// so the first five seconds need exactly one obvious input.
 
 const HELP_LINES = [
   '← → or A / D — bank and turn',
@@ -24,8 +22,6 @@ function clamp(value, low, high) {
 }
 
 // createInput(canvas): returns the live input object consumed by
-// updateGame. Held controls are axes/booleans; one-shot presses are
-// queued in input.actions (a Set) for the simulation to consume.
 export function createInput(canvas) {
   const held = new Set();
 
