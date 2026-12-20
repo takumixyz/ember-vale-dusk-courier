@@ -1,12 +1,4 @@
 // Ember Vale — Dusk Courier: fully synthesized audio, zero assets.
-//
-// A sawtooth engine with a prop-chop LFO, filtered-noise wind that follows
-// airspeed, and a small family of one-shot cues (ring chime, cargo whoosh,
-// splash, alarm, landing rumble, crash). Everything is guarded: if WebAudio
-// is missing or blocked, the game simply flies silent.
-//
-// The graph is built lazily on the first user gesture (ensureStarted),
-// because browsers refuse to start an AudioContext before one.
 
 const MASTER_LEVEL = 0.9;
 const ENGINE_BASE_HZ = 46; // idle putter of a small flat-four
@@ -102,8 +94,6 @@ export function createAudio() {
         master = ctx.createGain();
         master.gain.value = muted ? 0 : MASTER_LEVEL;
         // A gentle limiter after the master gain: engine + wind + a crash
-        // burst can sum past full scale, and clipped synthesis sounds broken
-        // rather than loud. The compressor keeps peaks civilised.
         const limiter = ctx.createDynamicsCompressor();
         limiter.threshold.value = -14;
         limiter.knee.value = 18;
@@ -127,7 +117,6 @@ export function createAudio() {
   // --- continuous mix -------------------------------------------------------
 
   // Follow the plane: pitch and loudness from throttle, wind from airspeed,
-  // prop chop from rpm. Title/debrief keep a quiet idle under the overlay.
   function update(state) {
     if (!started || !ctx || !state || !state.plane) return;
     try {
