@@ -1,15 +1,10 @@
 // EMBER VALE — Dusk Courier: world geography and course layout.
-// Deterministic: every function here is a pure function of position,
-// so the valley, river, fields and mountains are identical every run.
 
 const TAU = Math.PI * 2;
 
-// ---------------------------------------------------------------------
 // Deterministic hashing and value noise
-// ---------------------------------------------------------------------
 
 // hash01(a, b): stable pseudo-random value in [0, 1) for integer lattice
-// coordinates. Uses integer mixing so results never depend on Math.random.
 export function hash01(a, b) {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -62,13 +57,9 @@ function fractalNoise(x, z, baseCell) {
   return total / weight;
 }
 
-// ---------------------------------------------------------------------
 // Valley and river centerlines
-// ---------------------------------------------------------------------
 
 // valleyCenter(z): the winding centerline of the coastal valley.
-// Three layered sine waves give a gentle S-curve with ~420 m amplitude
-// so the course keeps turning without ever folding back on itself.
 export function valleyCenter(z) {
   return (
     Math.sin(z * 0.00042) * 420 +
@@ -78,32 +69,23 @@ export function valleyCenter(z) {
 }
 
 // riverCenter(z): the river threads the valley floor, offset east of the
-// centerline and meandering on its own shorter wavelength.
 export function riverCenter(z) {
   return valleyCenter(z) + 180 + Math.sin(z * 0.0016 + 2.1) * 70;
 }
 
 // Direction the valley runs at a given z, as a heading in degrees
-// (0 = +z / north, positive turns toward +x / east). Used by the
-// title-screen autopilot and for placing course features.
 export function valleyHeading(z) {
   const ahead = valleyCenter(z + 120);
   const behind = valleyCenter(z - 120);
   return (Math.atan2(ahead - behind, 240) * 180) / Math.PI;
 }
 
-// ---------------------------------------------------------------------
 // Terrain height
-// ---------------------------------------------------------------------
 
 // Lake segment: a broad sheet of water floods the valley floor here.
 export const LAKE = { zStart: 10200, zEnd: 12400, halfWidth: 430 };
 
 // terrainHeight(x, z): ground elevation in metres.
-// Flat valley floor near the centerline, foothills beyond ~520 m,
-// then proper mountains past 700 m rising to a few hundred metres.
-// The runway shelf and town sites are flattened so landings and
-// cargo targets sit on level ground.
 export function terrainHeight(x, z) {
   const offset = Math.abs(x - valleyCenter(z));
 
@@ -148,12 +130,9 @@ export function terrainHeight(x, z) {
   return height;
 }
 
-// ---------------------------------------------------------------------
 // Ground cover classification
-// ---------------------------------------------------------------------
 
 // groundKind(x, z): what the renderer should paint at this spot.
-// Kinds: 'field' | 'meadow' | 'forest' | 'sand' | 'water' | 'town' | 'rock'
 export function groundKind(x, z) {
   const center = valleyCenter(z);
   const offset = Math.abs(x - center);
@@ -190,7 +169,6 @@ export function groundKind(x, z) {
   if (forestNoise > 0.66 && offset > 300) return 'forest';
 
   // Patchwork fields on the valley floor: big rectangular plots, each
-  // with its own hash so the renderer can vary crop colours per plot.
   if (offset < 560 && height < 60) {
     const plotHash = hash01(Math.floor((x + 4000) / 260), Math.floor(z / 340));
     if (plotHash > 0.34) return 'field';
@@ -200,9 +178,7 @@ export function groundKind(x, z) {
   return 'meadow';
 }
 
-// ---------------------------------------------------------------------
 // Course layout: rings, cargo drops, towns, lighthouse, runway
-// ---------------------------------------------------------------------
 
 function ringAt(z, offsetX, y, radius, label) {
   return { z, x: valleyCenter(z) + offsetX, y, r: radius, label };
@@ -217,8 +193,6 @@ function townAt(z, offsetX, name, radius) {
 }
 
 // The courier route: ten rings threading the valley at dusk, three
-// cargo drops over the far towns, then a northbound runway landing.
-// Ring offsets alternate so the pilot banks left and right in turn.
 export const COURSE = {
   length: 26000,
 
@@ -251,7 +225,6 @@ export const COURSE = {
   lighthouse: { z: 12500, x: valleyCenter(12500) + 470 },
 
   // Runway heading north (heading 0 = +z); threshold at z = 23800,
-  // so the strip runs from 23800 to 25300 along the valley floor.
   runway: {
     z: 23800,
     x: valleyCenter(23800),
@@ -270,7 +243,6 @@ export function dropByIndex(index) {
 }
 
 // Distance from a point to the runway centreline segment, plus the
-// along-strip position (0 at threshold, length at the far end).
 export function runwayPosition(x, z) {
   const along = z - COURSE.runway.z;
   const across = x - COURSE.runway.x;
@@ -278,7 +250,6 @@ export function runwayPosition(x, z) {
 }
 
 // nearestTown(x, z): closest settlement and its distance, for town
-// lights, thermal hints and "over Emberford" style HUD callouts.
 export function nearestTown(x, z) {
   let best = null;
   let bestDistance = Infinity;
