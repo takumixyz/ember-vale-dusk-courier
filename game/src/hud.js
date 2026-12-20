@@ -1,6 +1,4 @@
 // EMBER VALE — Dusk Courier: heads-up display, title and debrief.
-// Altitude / speed / heading stay legible at screenshot size: big tapes,
-// boxed readouts, dark translucent panels, amber + teal accents.
 
 import { COURSE } from './world.js';
 
@@ -65,7 +63,6 @@ function text(ctx, str, x, y, size, color, align, weight) {
 }
 
 // Letterspaced text, drawn glyph by glyph (canvas letter-spacing support
-// is inconsistent, and the title must look identical everywhere).
 function spacedText(ctx, str, cx, y, size, spacing, color, weight) {
   ctx.font = (weight || 800) + ' ' + size + 'px ' + FONT;
   let total = 0;
@@ -480,7 +477,6 @@ function drawReticleAndGuide(ctx, W, H, state) {
   const gx = W / 2;
   const gy = H * 0.44 - 66;
   // Direction arrow, rotated by relative bearing (clamped so it stays
-  // readable as "turn left / right / straight").
   ctx.save();
   ctx.translate(gx, gy);
   ctx.rotate(clamp(rel, -80, 80) * DEG);
@@ -508,7 +504,6 @@ function drawReticleAndGuide(ctx, W, H, state) {
 function drawMessageBanner(ctx, W, H, state) {
   const topY = 104;
   // Banner (big, brief) — suppressed on the cover shot where the title
-  // treatment already carries the name.
   if (state.banner && state.bannerT > 0 && state.shot !== 'cover' && state.mode !== 'title') {
     const a = clamp(state.bannerT, 0, 1);
     ctx.save();
@@ -560,7 +555,6 @@ function drawWarnings(ctx, W, H, state) {
 
 function drawStatusChips(ctx, W, H, state) {
   // Top-left: game name + camera (heading on the cover, where the title
-  // treatment replaces the compass tape). Top-right: wind + sound.
   panel(ctx, 14, 14, 196, 40, 10);
   text(ctx, 'EMBER VALE', 28, 34.5, 15, COL.gold, 'left', 800);
   const chipRight = state.shot === 'cover'
@@ -584,8 +578,9 @@ function drawControlsHint(ctx, W, H, state) {
   const tw = ctx.measureText(hint).width + 34;
   ctx.save();
   ctx.globalAlpha = state.shot ? 0.82 : 0.95;
-  panel(ctx, W / 2 - tw / 2, H - 34, tw, 26, 13);
-  text(ctx, hint, W / 2, H - 20.5, 13, COL.dim, 'center', 600);
+  const hy = state.camera === 'cockpit' ? H - 202 : H - 34;
+  panel(ctx, W / 2 - tw / 2, hy, tw, 26, 13);
+  text(ctx, hint, W / 2, hy + 13.5, 13, COL.dim, 'center', 600);
   ctx.restore();
 }
 
@@ -593,8 +588,6 @@ function drawControlsHint(ctx, W, H, state) {
 
 export function drawHud(ctx, W, H, state) {
   // Cover shot and title screen carry the big title treatment at top
-  // centre, so the compass tape, guide arrow and message pill stand
-  // down there (heading moves into the top-left chip on the cover).
   const titleTreatment = state.shot === 'cover' || state.mode === 'title';
   if (!titleTreatment) drawCompassTape(ctx, W, H, state);
   drawAltitudeTape(ctx, W, H, state);
