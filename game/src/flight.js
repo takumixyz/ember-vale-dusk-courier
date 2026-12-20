@@ -163,7 +163,7 @@ export function createGameState(shot) {
   } else if (shot === 'cockpit') {
     // Instruments lit, sixth ring filling the windscreen.
     const ring = COURSE.rings[5];
-    poseBefore(state, ring.x, ring.y + 2, ring.z, 520, 9);
+    poseBefore(state, ring.x, ring.y + 2, ring.z, 360, 12);
     state.mode = 'flying';
     state.t = 214;
     state.ringIndex = 5;
@@ -175,7 +175,7 @@ export function createGameState(shot) {
   } else if (shot === 'cargo') {
     // Low over the quay, crate already falling toward the marker.
     const drop = COURSE.drops[0];
-    poseBefore(state, drop.x, 112, drop.z, 300, -17);
+    poseBefore(state, drop.x, 104, drop.z, 230, -23);
     state.plane.speed = 58; state.plane.throttle = 0.74;
     state.mode = 'flying';
     state.t = 388;
@@ -187,9 +187,9 @@ export function createGameState(shot) {
     state.cargo = 2;
     const forward = headingVector(state.plane.heading);
     state.cargoFalling = {
-      x: state.plane.x + forward.x * 140,
-      y: 66,
-      z: state.plane.z + forward.z * 140,
+      x: state.plane.x + forward.x * 64,
+      y: 82,
+      z: state.plane.z + forward.z * 64,
       vx: forward.x * 44,
       vy: -6,
       vz: forward.z * 44,
@@ -201,10 +201,10 @@ export function createGameState(shot) {
     // Final approach: strip dead ahead on heading 000, speed bleeding off.
     const runway = COURSE.runway;
     state.plane.x = runway.x;
-    state.plane.z = runway.z - 450;
-    state.plane.y = 64;
+    state.plane.z = runway.z - 290;
+    state.plane.y = 46;
     state.plane.heading = 0;
-    state.plane.roll = 6;
+    state.plane.roll = 4;
     state.prevZ = state.plane.z;
     state.mode = 'flying';
     state.t = 512;
